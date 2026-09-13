@@ -19,9 +19,15 @@
 
 ---
 
+## 📚 Contents
+
+[Demo](#-demo) · [Features](#-features) · [Project Structure](#️-project-structure) · [Tech Stack](#-tech-stack) · [Local Setup](#️-local-setup--streamlit--matches-the-live-demo) · [Deploy Your Own](#-deploy-your-own) · [How Memory Works](#-how-memory-works) · [Built-in Tools](#️-built-in-tools) · [Persona Customization](#-persona-customization) · [Premium Voice](#-upgrade-to-premium-voice-elevenlabs) · [Security Notes](#-security-notes) · [CI/CD](#-cicd) · [Roadmap](#️-roadmap) · [License](#-license)
+
+---
+
 ## 🎬 Demo
 
-![ARIA demo](assets/ARIA.gif)
+![ARIA voice assistant recording a spoken question and replying aloud with tool use](assets/ARIA.gif)
 
 **Full walkthrough video:**
 
@@ -41,6 +47,8 @@
 - ⚡ **TTS caching** — identical phrases skip regeneration, cutting latency and API calls
 
 *(The FastAPI backend additionally supports GitHub OAuth, WebSocket token streaming, and dark/light theme toggling — see [Project Structure](#️-project-structure) below.)*
+
+**Design note:** the Streamlit build and the FastAPI/WebSocket build aren't a migration from one to the other — they're kept as two deliberate deployment targets. Streamlit is the zero-setup public demo; FastAPI is the version to self-host if you want OAuth, token streaming, or to embed ARIA behind your own auth.
 
 ---
 
@@ -72,16 +80,16 @@ aria-voice-assistant/
 
 ## 🔋 Tech Stack
 
-| Layer     | Tech                                                              |
-| --------- | ------------------------------------------------------------------ |
-| STT       | Groq Whisper large-v3 (cloud, free, 99 languages)                  |
-| LLM       | Groq · GPT-OSS 120B (tool use)                                     |
-| TTS       | gTTS (free) / ElevenLabs multilingual v2 (premium)                 |
-| Memory    | Upstash Redis (persistent, survives redeploys)                     |
-| Tools     | Tavily web search · calculator · wttr.in weather · Wikipedia REST · datetime · unit converter |
+| Layer | Tech |
+|---|---|
+| STT | Groq Whisper large-v3 (cloud, free, 99 languages) |
+| LLM | Groq · GPT-OSS 120B (tool use) |
+| TTS | gTTS (free) / ElevenLabs multilingual v2 (premium) |
+| Memory | Upstash Redis (persistent, survives redeploys) |
+| Tools | Tavily web search · calculator · wttr.in weather · Wikipedia REST · datetime · unit converter |
 | API (self-host) | FastAPI · Uvicorn · WebSockets · GitHub OAuth · JWT sessions |
-| Frontend  | Streamlit (live) / Vanilla HTML/CSS/JS (self-host WebSocket variant) |
-| CI/CD     | GitHub Actions (lint + import check) · Streamlit Community Cloud |
+| Frontend | Streamlit (live) / Vanilla HTML/CSS/JS (self-host WebSocket variant) |
+| CI/CD | GitHub Actions (lint + import check) · Streamlit Community Cloud |
 
 ---
 
@@ -153,14 +161,14 @@ Each browser tab generates a unique `session_id`. History is stored in Upstash R
 
 ARIA automatically selects the right tool based on your message — no commands needed.
 
-| Tool             | Trigger examples                                  | Requires             |
-| ----------------- | --------------------------------------------------- | ---------------------- |
-| `web_search`       | "Latest AI news", "Who won IPL 2025?"                 | `TAVILY_API_KEY`         |
-| `calculator`        | "15% of 8500", "sqrt(144) + 20"                       | Nothing                  |
-| `get_weather`        | "Weather in Mumbai", "Is it raining in Delhi?"          | Nothing — uses wttr.in     |
-| `wikipedia`           | "Who is APJ Abdul Kalam?", "Tell me about black holes"    | Nothing                     |
-| `get_datetime`         | "What time is it?", "What day is today?"                    | Nothing                       |
-| `unit_converter`        | "100 km to miles", "37°C in Fahrenheit"                        | Nothing                          |
+| Tool | Trigger examples | Requires |
+|---|---|---|
+| `web_search` | "Latest AI news", "Who won IPL 2025?" | `TAVILY_API_KEY` |
+| `calculator` | "15% of 8500", "sqrt(144) + 20" | Nothing |
+| `get_weather` | "Weather in Mumbai", "Is it raining in Delhi?" | Nothing — uses wttr.in |
+| `wikipedia` | "Who is APJ Abdul Kalam?", "Tell me about black holes" | Nothing |
+| `get_datetime` | "What time is it?", "What day is today?" | Nothing |
+| `unit_converter` | "100 km to miles", "37°C in Fahrenheit" | Nothing |
 
 ---
 
@@ -182,9 +190,32 @@ Choose a preset (Concise, Casual, Formal, Tutor, Witty, Hindi) or write your own
 
 ---
 
+## 🔒 Security notes
+
+- The public Streamlit demo has no login — session isolation comes from a per-tab `session_id`, not authentication, so treat it like a shared demo rather than a private assistant.
+- The self-hosted FastAPI backend adds real auth on top: GitHub OAuth + JWT sessions, so self-hosting is the right path if you need ARIA to be genuinely private.
+- API keys (Groq, Upstash, Tavily, ElevenLabs) are read from `secrets.toml` / environment variables only — never hardcoded, never committed (see `.gitignore`).
+- Redis session data auto-expires via `SESSION_TTL_HOURS` — nothing persists indefinitely by default.
+
+---
+
 ## ✅ CI/CD
 
 Every push and PR to `main` runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml), which installs dependencies, lints with `ruff`, and verifies the app imports cleanly. Streamlit Community Cloud auto-redeploys on every push to `main`.
+
+---
+
+## 🗺️ Roadmap
+
+- [x] Speech-to-speech pipeline (Whisper STT → GPT-OSS 120B → TTS)
+- [x] Persistent cross-session memory via Upstash Redis
+- [x] 6 auto-selected tools (search, calculator, weather, Wikipedia, datetime, unit conversion)
+- [x] Persona customization with presets + free-text instructions
+- [x] Premium TTS upgrade path (ElevenLabs)
+- [x] Self-hostable FastAPI + WebSocket variant with GitHub OAuth
+- [ ] Wake-word activation for hands-free use in the Streamlit build
+- [ ] Streaming TTS playback (speak while generating, not after)
+- [ ] Public multi-user auth on the Streamlit demo itself
 
 ---
 
