@@ -209,7 +209,7 @@ if not st.session_state.messages:
 
 # -- Hero banner + conversation --------------------------------------------------
 st.markdown(
-    f"""
+    """
     <div class="aria-hero">
         <h1>Ask Anything -&gt; Real-Time Reasoning -&gt; Spoken Response</h1>
         <p>Voice AI - Groq Whisper + GPT-OSS 120B - Live tool use - Persistent memory</p>

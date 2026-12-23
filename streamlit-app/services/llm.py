@@ -46,13 +46,12 @@ def chat_with_memory(user_message: str, history: list, persona: Optional[str] = 
         return client.chat.completions.create(**kwargs)
 
     response = None
-    last_error = None
     for attempt in range(2):  # try with tools twice (Groq's tool-call syntax is occasionally malformed)
         try:
             response = _first_call(use_tools=True)
             break
-        except Exception as e:
-            last_error = e
+        except Exception:
+            pass
 
     if response is None:
         # Both attempts failed â€” fall back to a plain answer with no tools
