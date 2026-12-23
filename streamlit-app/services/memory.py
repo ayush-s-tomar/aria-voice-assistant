@@ -19,6 +19,13 @@ if _REDIS_URL and _REDIS_TOKEN:
         redis = None
 
 
+def _disable_redis(error):
+    """Disable a failing Redis connection so the app can use local session memory."""
+    global redis
+    print(f"[memory] Upstash Redis unavailable, falling back to session-only: {error}")
+    redis = None
+
+
 def _key(session_id):
     return f"{PREFIX}{session_id}"
 
@@ -30,28 +37,40 @@ def _persona_key(session_id):
 def get_history(session_id):
     if redis is None:
         return []
-    raw = redis.get(_key(session_id))
-    if raw is None:
+    try:
+        raw = redis.get(_key(session_id))
+        if raw is None:
+            return []
+        return json.loads(raw)
+    except Exception as e:
+        _disable_redis(e)
         return []
-    return json.loads(raw)
 
 
 def append_messages(session_id, user_msg, assistant_msg):
     if redis is None:
         return
     history = get_history(session_id)
+    if redis is None:
+        return
     history.append({"role": "user", "content": user_msg})
     history.append({"role": "assistant", "content": assistant_msg})
     if len(history) > MAX_MESSAGES:
         history = history[-MAX_MESSAGES:]
-    redis.set(_key(session_id), json.dumps(history), ex=SESSION_TTL)
+    try:
+        redis.set(_key(session_id), json.dumps(history), ex=SESSION_TTL)
+    except Exception as e:
+        _disable_redis(e)
 
 
 def clear_history(session_id):
     if redis is None:
         return
-    redis.delete(_key(session_id))
-    redis.delete(_persona_key(session_id))
+    try:
+        redis.delete(_key(session_id))
+        redis.delete(_persona_key(session_id))
+    except Exception as e:
+        _disable_redis(e)
 
 
 def get_session_metadata(session_id):
@@ -61,8 +80,8 @@ def get_session_metadata(session_id):
     if redis is not None:
         try:
             ttl = redis.ttl(_key(session_id))
-        except Exception:
-            ttl = None
+        except Exception as e:
+            _disable_redis(e)
     return {
         "session_id": session_id,
         "persistent": redis is not None,
@@ -75,11 +94,18 @@ def get_session_metadata(session_id):
 def set_session_persona(session_id, persona):
     if redis is None:
         return
-    redis.set(_persona_key(session_id), persona, ex=SESSION_TTL)
+    try:
+        redis.set(_persona_key(session_id), persona, ex=SESSION_TTL)
+    except Exception as e:
+        _disable_redis(e)
 
 
 def get_session_persona(session_id):
     if redis is None:
         return None
-    raw = redis.get(_persona_key(session_id))
-    return raw if raw else None
+    try:
+        raw = redis.get(_persona_key(session_id))
+        return raw if raw else None
+    except Exception as e:
+        _disable_redis(e)
+        return None
